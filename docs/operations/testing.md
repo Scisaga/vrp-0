@@ -77,7 +77,7 @@ deactivate
 
 ### 4.2 Gateway 元数据目录
 
-`scripts/tests/test_gateway_metadata_layout.py` 验证根目录 `gateway/` 仅包含 Gateway 导入的三份元数据，参考 Schema、说明和 fixtures 留在 `docs/integrations/gateway/`；生成器默认输出及显式 `--output-dir` 均在临时目录验证，不覆盖仓库文件。该测试同时断言地点字段必填、`plan.pois` 保持条件可选、POI ID/对象双形式、集中式示例引用闭合，以及仓库参考 Schema 与生成器输出一致。
+`scripts/tests/test_gateway_metadata_layout.py` 验证根目录 `gateway/` 仅包含 Gateway 导入的三份元数据，参考 Schema、说明和 fixtures 留在 `docs/integrations/gateway/`。测试在临时目录验证默认输出、显式 `--output-dir`、指定 `HERE` 时生成的图商列表和未知图商参数的拒绝行为。该测试同时断言地点字段必填、`plan.pois` 保持条件可选、POI ID/对象双形式、集中式示例引用闭合，以及仓库参考 Schema 与生成器输出一致。
 
 ```bash
 python3 -B -m unittest discover -s scripts/tests -p 'test_gateway_metadata_layout.py' -v

@@ -10,7 +10,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-GENERATOR = ROOT / "skills/vrp0-metadata/scripts/create_vrp0_metadata.py"
+GENERATOR = ROOT / ".agents/skills/vrp0-metadata/scripts/create_vrp0_metadata.py"
 IMPORT_FILES = {"image-version.yaml", "result-summary-schema.json", "constraint-config.yaml"}
 
 
@@ -19,6 +19,20 @@ def load_generator():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+def run_generator(workdir: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [
+            sys.executable, "-B", str(GENERATOR),
+            "--engine-root", str(ROOT), "--require-engine-source",
+            "--image-name", "x-force/vrp-0", "--version", "test-layout",
+            *arguments,
+        ],
+        cwd=workdir,
+        capture_output=True,
+        text=True,
+    )
 
 
 class GatewayMetadataLayoutTest(unittest.TestCase):
@@ -38,14 +52,9 @@ class GatewayMetadataLayoutTest(unittest.TestCase):
         for output_dir in (None, "export"):
             with self.subTest(output_dir=output_dir), tempfile.TemporaryDirectory() as temporary:
                 workdir = Path(temporary)
-                command = [
-                    sys.executable, "-B", str(GENERATOR),
-                    "--engine-root", str(ROOT), "--require-engine-source",
-                    "--image-name", "x-force/vrp-0", "--version", "test-layout",
-                ]
-                if output_dir:
-                    command.extend(["--output-dir", output_dir])
-                subprocess.run(command, cwd=workdir, check=True, capture_output=True, text=True)
+                arguments = ("--output-dir", output_dir) if output_dir else ()
+                result = run_generator(workdir, *arguments)
+                self.assertEqual(0, result.returncode, result.stderr)
                 metadata = workdir / (output_dir or "gateway")
                 self.assertEqual({p.name for p in metadata.iterdir()}, IMPORT_FILES)
                 generated_schema = workdir / "docs/integrations/gateway/request-schema.json"
@@ -54,6 +63,22 @@ class GatewayMetadataLayoutTest(unittest.TestCase):
                     json.loads(generated_schema.read_text(encoding="utf-8")),
                     self.generator.request_schema(),
                 )
+
+    def test_generator_writes_selected_map_provider(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            workdir = Path(temporary)
+            result = run_generator(workdir, "--supported-map-providers", "HERE")
+
+            self.assertEqual(0, result.returncode, result.stderr)
+            image_version = (workdir / "gateway/image-version.yaml").read_text(encoding="utf-8")
+            self.assertRegex(image_version, r"(?m)^supported_map_providers:\n  - HERE\n(?=\S|\Z)")
+
+    def test_generator_rejects_unknown_map_provider(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            result = run_generator(Path(temporary), "--supported-map-providers", "UNKNOWN")
+
+            self.assertNotEqual(0, result.returncode)
+            self.assertIn("--supported-map-providers only accepts AMAP or HERE", result.stderr)
 
     def test_location_contract_keeps_plan_pois_conditional(self):
         schema = self.generator.request_schema()

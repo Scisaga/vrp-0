@@ -22,7 +22,7 @@ manifest 的 `request_schema_source.file: docs/openapi.yaml` 相对**引擎仓�
 ## 2. 本仓维护
 
 - `gateway/` 只存放 Gateway 版本导入读取的 `image-version.yaml`、`result-summary-schema.json`、`constraint-config.yaml`；构建、测试和文档分别引用其实际位置。
-- `skills/vrp0-metadata/` 生成器默认将这三份元数据写入 `gateway/`，将参考 `request-schema.json` 写入 `docs/integrations/gateway/`。
+- [元数据生成 Skill](../../../.agents/skills/vrp0-metadata/SKILL.md) 默认将这三份元数据写入 `gateway/`，将参考 `request-schema.json` 写入 `docs/integrations/gateway/`。
 - 生成器仍支持显式 `--output-dir` 指定元数据输出目录，不要为修改目录而重新生成并覆盖已有配置或 Schema。
 - 修改 Schema 或 `mcp_ui` 时按[测试说明](../../operations/testing.md#81-独立-mcp-apps-view)重建、校验和回归；仅路径迁移也须确认构建/测试仍能定位资料。
 - 请求 Schema 的位置契约保留集中式 `plan.pois` + ID 引用和全内联 POI 两种形式；`plan.pois` 不是全局必填，但三个业务位置字段必填。集中式标准示例由 OpenAPI `RoutePlan` 提供，全内联示例见 [REST API 说明](../../interfaces/api.md#21-地点编码模式)。
