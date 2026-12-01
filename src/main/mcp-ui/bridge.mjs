@@ -21,14 +21,26 @@ const own = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
 const record = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const identity = (value) => typeof value === 'string' && value.trim().length > 0 && !/[\u0000-\u001f\u007f]/.test(value);
 const VIEW_CONFIG = Object.freeze({
-  map: { tool: /^gw_map_([0-9a-f]{32})$/, input: new Set(['job_id', 'engineer_id']) },
-  gantt: { tool: /^gw_gantt_([0-9a-f]{32})$/, input: new Set(['job_id']) },
+  map: {
+    scenarioTools: new Set(['planly.solver_jobs.get_route_map_card', 'gw_map']),
+    tool: /^gw_map_([0-9a-f]{32})$/,
+    input: new Set(['job_id', 'engineer_id']),
+  },
+  gantt: {
+    scenarioTools: new Set(['planly.solver_jobs.get_gantt_card', 'gw_gantt']),
+    tool: /^gw_gantt_([0-9a-f]{32})$/,
+    input: new Set(['job_id']),
+  },
 });
 
 function viewConfig(viewKind) {
   const config = VIEW_CONFIG[viewKind];
   if (!config) throw new ViewerBridgeError('MCP_UI_VIEW_UNSUPPORTED');
   return config;
+}
+
+export function isScenarioResultTool(viewKind, name) {
+  return viewConfig(viewKind).scenarioTools.has(name);
 }
 
 /** UI-local safe error: never retains the server message, details, or payload. */
@@ -76,7 +88,7 @@ export function readEnvelope(result, {
   }
   let envelope = result._meta?.gateway_ui;
   if (!record(envelope)) throw new ViewerBridgeError('MCP_UI_META_MISSING');
-  const scenarioTool = envelope.display_tool_name === 'gw_' + viewKind;
+  const scenarioTool = config.scenarioTools.has(envelope.display_tool_name);
   const versionKey = scenarioTool ? 'scenario_version_id' : 'image_version_id';
   if (envelope.contract_version !== CONTRACT || !identity(envelope.job_id)
       || !VERSION_ID.test(envelope[versionKey])
@@ -248,9 +260,10 @@ export function createViewerBridge(handlers = {}, options = {}) {
     && (result._meta === undefined || (record(result._meta) && !own(result._meta, 'gateway_ui')));
   const recoverySummary = (result) => {
     const summary = result?.structuredContent;
-    if (record(summary) && identity(summary.job_id) && hostContext.toolInfo?.tool?.name === 'gw_' + viewKind
+    const toolName = hostContext.toolInfo?.tool?.name;
+    if (record(summary) && identity(summary.job_id) && config.scenarioTools.has(toolName)
         && (viewKind === 'map' ? Array.isArray(summary.routes) : Array.isArray(summary.rows) && Array.isArray(summary.work_orders))) {
-      return { job_id: summary.job_id, engineer_id: null, display_tool_name: 'gw_' + viewKind };
+      return { job_id: summary.job_id, engineer_id: null, display_tool_name: toolName };
     }
     return record(summary) && summary.contract_version === CONTRACT
       && identity(summary.job_id) && VERSION_ID.test(summary.image_version_id)
@@ -264,7 +277,7 @@ export function createViewerBridge(handlers = {}, options = {}) {
     // from a version, model text, URL, or a host-specific namespace prefix.
     const hasSummaryTool = own(summary, 'display_tool_name');
     const toolName = hasSummaryTool ? summary.display_tool_name : hostContext.toolInfo?.tool?.name;
-    if (toolName === 'gw_' + viewKind && hostToolMatches(toolName, true)) {
+    if (config.scenarioTools.has(toolName) && hostToolMatches(toolName, true)) {
       return { toolName, versionId: undefined, hostRequired: true };
     }
     const match = typeof toolName === 'string' ? config.tool.exec(toolName) : null;
@@ -514,7 +527,8 @@ export function createViewerBridge(handlers = {}, options = {}) {
     flight = token;
     const args = { job_id: checked.job_id };
     // Long IDs remain intact in local UI state; the optional input is omitted.
-    if (viewKind === 'map' && checked.display_tool_name !== 'gw_map' && identity(engineerId) && [...engineerId].length <= 128) args.engineer_id = engineerId;
+    if (viewKind === 'map' && !config.scenarioTools.has(checked.display_tool_name)
+        && identity(engineerId) && [...engineerId].length <= 128) args.engineer_id = engineerId;
     const current = () => !destroyed && token.epoch === epoch
       && token.revision === notificationRevision && flight === token && jobId === token.jobId;
     try {

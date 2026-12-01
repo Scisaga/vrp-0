@@ -109,7 +109,7 @@ test('an unlabelled narrow service remains tappable and exposes the visit number
   const context = await browser.newContext({hasTouch:true, viewport:{width:390, height:780}});
   try {
     const result = stageResult(), ui = result._meta.gateway_ui, plan = ui.engine_view.solver_job.plan;
-    ui.display_tool_name = 'gw_gantt';
+    ui.display_tool_name = 'planly.solver_jobs.get_gantt_card';
     ui.scenario_version_id = 'a'.repeat(32);
     ui.task.scenario_version_id = ui.scenario_version_id;
     delete ui.image_version_id;

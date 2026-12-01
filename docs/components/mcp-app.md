@@ -17,7 +17,7 @@
 | Map | `mcp-map-app.html` | `job_id`、可选 `engineer_id` | `render_mode: svg_snapshot_v1`；无图商 SDK、子 iframe 或浏览器网络 |
 | Gantt | `mcp-gantt-app.html` | 仅 `job_id` | 保持独立排程，无地图依赖 |
 
-两个资源仍使用 `gw_map_<32位image_version_id>` / `gw_gantt_<32位image_version_id>`，支持 `inline/fullscreen`，CSP 的 `connect_domains/resource_domains` 为空。新版不声明或交付 `mcp-map-renderer.html`，不放宽 eval、Worker 或 frame 权限；既有 Gateway v4 renderer 记录由 Gateway 保持，不覆盖旧资源 URI。
+Gateway 场景目录分别以 `planly.solver_jobs.get_route_map_card` 和 `planly.solver_jobs.get_gantt_card` 绑定两个资源，工具均只接收 `job_id`。当前 HTML 也可消费切换前的 `gw_map` 和 `gw_gantt` 场景响应，以及管理预览的 `gw_map_<32位image_version_id>` 和 `gw_gantt_<32位image_version_id>`。两个资源都支持 `inline/fullscreen`，CSP 的 `connect_domains/resource_domains` 为空。新版不声明或交付 `mcp-map-renderer.html`，不放宽 eval、Worker 或 frame 权限；既有 Gateway v4 renderer 记录由 Gateway 保持，不覆盖旧资源 URI。
 
 源码位于 `src/main/mcp-ui/`。共享 Viewer/桥/模型保持；Map 入口注入 `SvgMapView`，Gantt 不导入 SVG 地图模块。构建内联 CSS/JS，使用固定官方 MCP SDK 2.0.0、共享 Zod jitless 和 Ajv standalone，拒绝动态编译、外部脚本、表单、跳转、秘密及调试路径。每份 HTML 上限 4 MiB，运行时动态 SVG 不写进公共 HTML。
 

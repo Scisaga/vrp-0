@@ -7,7 +7,7 @@ function asGantt(result=message('gantt-ready')) { return result; }
 test('scenario map route selects its engineer and opens the schedule by job ID', async ({page}) => {
   const result = withSnapshot(message());
   const ui = result._meta.gateway_ui;
-  ui.display_tool_name = 'gw_map';
+  ui.display_tool_name = 'planly.solver_jobs.get_route_map_card';
   ui.scenario_version_id = 'a'.repeat(32);
   ui.task.scenario_version_id = ui.scenario_version_id;
   delete ui.image_version_id;

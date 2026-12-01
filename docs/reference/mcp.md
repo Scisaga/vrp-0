@@ -1,6 +1,6 @@
 # MCP 能力说明
 
-场景接入版的结果卡通过 `scenario_version_id` 核对页面数据所属版本。结果卡绑定 `gw_gantt` 和 `gw_map`。卡片从 `structuredContent` 读取任务编号、工程师与工单范围，按授权结果呈现排程或路线。页面私有元数据承载地图底图和绘图模型。点击路线、工程师或工单筛选当前工程师，选中工单时展示其基本信息。
+场景接入版的结果卡通过 `scenario_version_id` 核对页面数据所属版本。排程卡绑定 `planly.solver_jobs.get_gantt_card`，路线地图卡绑定 `planly.solver_jobs.get_route_map_card`。卡片从 `structuredContent` 读取任务编号、工程师与工单范围，按授权结果呈现排程或路线。页面私有元数据承载地图底图和绘图模型。点击路线、工程师或工单筛选当前工程师，选中工单时展示其基本信息。
 
 ## 入口
 

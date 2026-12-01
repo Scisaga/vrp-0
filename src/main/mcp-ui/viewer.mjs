@@ -1,5 +1,5 @@
 import validateSchema from 'mcp-view-validator';
-import { createViewerBridge, readEnvelope } from './bridge.mjs';
+import { createViewerBridge, isScenarioResultTool, readEnvelope } from './bridge.mjs';
 import { parsePlanTime, formatPlanTime, poiPosition } from './model.mjs';
 import { translate, supportedLocale } from './i18n.mjs';
 import { colorFor } from './palette.mjs';
@@ -357,7 +357,7 @@ export function startViewer({ kind, buildModel, validateSemantics, buildReplay, 
       const candidate={engineerId:item.id,routeIndex:item.routeIndex};
       if(!Number.isSafeInteger(candidate.routeIndex)||candidate.routeIndex<0
           ||!mapApi.buildMapScene(state.model,{agentId:state.engineerId,route:candidate}).lines.some(line=>line.selected))return;
-      if(state.envelope?.display_tool_name==='gw_map' && state.engineerId!==item.id){
+      if(isScenarioResultTool('map', state.envelope?.display_tool_name) && state.engineerId!==item.id){
         selectEngineer(item.id);
       }
       state.route=candidate;

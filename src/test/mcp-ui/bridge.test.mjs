@@ -17,7 +17,7 @@ const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 test('fixed view binds the scene version and clears previous data on a text-only authorization error', () => {
   const message = sample();
   const data = message._meta.gateway_ui;
-  data.display_tool_name = 'gw_map';
+  data.display_tool_name = 'planly.solver_jobs.get_route_map_card';
   data.scenario_version_id = 'a'.repeat(32);
   data.task.scenario_version_id = data.scenario_version_id;
   delete data.image_version_id;

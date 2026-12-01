@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { createViewerBridge } from '../../main/mcp-ui/bridge.mjs';
+import { createViewerBridge, readEnvelope } from '../../main/mcp-ui/bridge.mjs';
 
 const payloads = JSON.parse(await readFile(new URL('../../../docs/integrations/gateway/fixtures/mcp-result-view/payloads.json', import.meta.url), 'utf8'));
 const fixture = (view = 'map') => structuredClone(payloads.find(({ name }) => name === (view === 'map' ? 'ready' : 'gantt-ready')).message);
@@ -80,6 +80,38 @@ function changeJob(result, id) {
 }
 
 for (const view of ['map', 'gantt']) {
+  test(`${view} bootstraps and refreshes the advertised Planly card route`, async () => {
+    const name = view === 'map' ? 'planly.solver_jobs.get_route_map_card' : 'planly.solver_jobs.get_gantt_card';
+    const initial = fixture(view);
+    const data = initial._meta.gateway_ui;
+    data.display_tool_name = name;
+    data.scenario_version_id = data.task.scenario_version_id = data.image_version_id;
+    delete data.image_version_id;
+    delete data.task.image_version_id;
+    const input = { job_id: data.job_id };
+    initial.structuredContent = view === 'map' ? { ...input, routes: [] } : { ...input, rows: [], work_orders: [] };
+    const h = await setup({ view, input, hostContext: { toolInfo: { tool: { name } } } });
+    try {
+      h.input();
+      h.result(withoutMetadata(initial));
+      await settled();
+      assert.equal(h.app.calls.length, 1);
+      assert.deepEqual(h.app.calls[0].params, { name, arguments: input });
+      h.app.calls[0].resolve(initial);
+      await settled();
+      assert.equal(h.results[0][1].kind, 'bootstrap');
+
+      const envelope = readEnvelope(initial, { viewKind: view });
+      const refreshing = h.bridge.refresh(envelope, view === 'map' ? 'engineer-1' : undefined);
+      assert.equal(h.app.calls.length, 2);
+      assert.deepEqual(h.app.calls[1].params, { name, arguments: input });
+      h.app.calls[1].resolve(initial);
+      await refreshing;
+      assert.equal(h.results[1][1].kind, 'refresh');
+      assert.equal(h.errors.length, 0);
+    } finally { await h.bridge.destroy(); }
+  });
+
   test(`${view} bootstraps the explicit Gateway tool route without optional host toolInfo`, async () => {
     const initial = withToolRoute(fixture(view));
     const input = { job_id: initial.structuredContent.job_id };
@@ -216,7 +248,7 @@ test('bootstrap requires serverTools capability and an exact trusted view/versio
     { capabilities: { serverTools: undefined } },
     { hostContext: {} },
     ...[
-      'gateway.solver_jobs.create', `gw_gantt_${data.image_version_id}`,
+      'planly.solver_jobs.create', `gw_gantt_${data.image_version_id}`,
       `gw_map_${data.image_version_id.slice(1)}`, `gw_map_${data.image_version_id}a`,
       `planly_mcp__${data.display_tool_name}`,
     ].map((name) => ({ hostContext: { toolInfo: { tool: { name } } } })),
