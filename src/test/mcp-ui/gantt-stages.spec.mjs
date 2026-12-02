@@ -79,8 +79,12 @@ test('long addresses remain accessible as plain text in hints and fullscreen, an
   const host=await openHost(page),frame=await host.add({result,width:920});
   const firstRow = frame.locator('.gantt-row').first();
   const longService = firstRow.locator('[data-phase="service"]').first();
+  const caption = longService.locator('.gantt-location');
   const hint = frame.locator('#gantt-tooltip');
-  await expect(longService).toBeEmpty();
+  await expect(caption).not.toBeEmpty();
+  const truncated = await caption.textContent();
+  expect(address.startsWith(truncated)).toBe(true);
+  expect(truncated.length).toBeLessThan(address.length);
   await longService.focus();
   await expect(hint).toContainText(address);
   await expect(hint).toContainText('08:30–09:00');
@@ -105,7 +109,7 @@ test('long addresses remain accessible as plain text in hints and fullscreen, an
   await host.assertHealthy();
 });
 
-test('an unlabelled narrow service remains tappable and exposes the visit number and even a fifteen-second journey', async ({browser}) => {
+test('a narrow service shows one complete character and stays tappable with full details', async ({browser}) => {
   const context = await browser.newContext({hasTouch:true, viewport:{width:390, height:780}});
   try {
     const result = stageResult(), ui = result._meta.gateway_ui, plan = ui.engine_view.solver_job.plan;
@@ -119,16 +123,24 @@ test('an unlabelled narrow service remains tappable and exposes the visit number
       rows:plan.agents.map(agent => ({engineer_id:agent.id})),
       work_orders:plan.tickets.map(ticket => ({work_order_id:ticket.id})),
     };
-    Object.assign(plan.tickets[1], {arrival_time:'2026-09-17 09:00:15', departure_time:'2026-09-17 09:16:00'});
+    Object.assign(plan.tickets[1], {arrival_time:'2026-09-17 09:00:15', departure_time:'2026-09-17 09:11:45'});
     const page = await context.newPage(), host = await openHost(page);
     const frame = await host.add({result, width:375, autoSize:true, context:{locale:'en-US'}});
     const row = frame.locator('.gantt-row').first();
     const service = row.locator('[data-phase="service"]').nth(1);
-    await expect(service).toBeEmpty();
+    const caption = service.locator('.gantt-location');
+    await expect(caption).toHaveText('E');
+    const characterFits = await caption.evaluate(element => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      return range.getBoundingClientRect().width <= element.getBoundingClientRect().width;
+    });
+    expect(characterFits).toBe(true);
     await expect(service).toHaveAccessibleName(/2 · one-ticket-1 · Example Library/);
     await service.tap();
     const detail = frame.locator('#inline-detail');
-    await expect(detail.locator('.gantt-stage-detail')).toHaveText('Service 09:10–09:16 · 6 minutes');
+    await expect(detail.locator('h2')).toHaveText('Example Library, 18 Sample St, Example City');
+    await expect(detail.locator('.gantt-stage-detail')).toHaveText('Service 09:10–09:11:45 · 1 minute 45 seconds');
     await detail.locator('summary').tap();
     await expect(detail.locator('dd').filter({hasText:'09:00–09:00:15 · 15 seconds'})).toBeVisible();
     await expect(detail.locator('dd').filter({hasText:'09:00:15–09:10 · 9 minutes 45 seconds'})).toBeVisible();
@@ -138,7 +150,7 @@ test('an unlabelled narrow service remains tappable and exposes the visit number
     const updated = structuredClone(result);
     updated._meta.gateway_ui.engine_view.solver_job.plan.tickets[1].arrival_time = '2026-09-17 09:10:00';
     await host.result('card', updated);
-    await expect(detail.locator('.gantt-stage-detail')).toHaveText('Service 09:10–09:16 · 6 minutes');
+    await expect(detail.locator('.gantt-stage-detail')).toHaveText('Service 09:10–09:11:45 · 1 minute 45 seconds');
     await expect(service).toHaveAttribute('aria-pressed', 'true');
     await expect(detail.locator('dl')).toBeVisible();
     await expect(detail.locator('dd').filter({hasText:'15 seconds'})).toHaveCount(0);

@@ -299,7 +299,7 @@ body:has(> .mcp-root[data-mode="inline"]) { background: transparent; }
   }
   & .gantt-bar[data-zero="true"] { transform:translateX(-50%); }
   & .gantt-bar[data-zero="true"]::after { left:50%; right:auto; width:9px; height:9px; transform:translate(-50%,-50%); border-radius:50%; }
-  & .gantt-location { z-index:1; margin:0; max-width:calc(100% - 6px); text-overflow:clip; font:var(--gantt-band-font); line-height:16px; }
+  & .gantt-location { z-index:1; margin:0; max-width:100%; text-overflow:clip; font:var(--gantt-band-font); line-height:16px; }
   & .gantt-travel-line { top:50%; height:2px; transform:translateY(-50%); background:var(--gantt-trip-line); }
   & :is(.gantt-travel-line,.gantt-key-travel)::before, & :is(.gantt-travel-line,.gantt-key-travel)::after { display:none; }
   & .gantt-bar[data-phase="waiting"]::after {

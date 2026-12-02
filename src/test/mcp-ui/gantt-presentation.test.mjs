@@ -30,17 +30,25 @@ test('missing addresses fall back to the existing name, never IDs or invented lo
   for(const poi of [null,{}, {address:null,name:null}, {address:' ',name:' ',id:'poi-1'}]) assert.equal(shortLocation(poi),'');
 });
 
-test('band captions use a supplied place name or a complete street abbreviation only when it fits', () => {
+test('band captions prefer a complete name or abbreviation and show a prefix on narrow bands', () => {
   const poi = Object.freeze({name:'Park Road',address:'Park Road, London'});
   assert.equal(shortLocation(poi, {usePlaceName:true}), 'Park Road');
   assert.equal(shortLocation(poi), 'Park Road, London');
   const unit = {name:'Site', address:'Unit 4, 12 Park Road, London'};
   assert.equal(shortLocation(unit, {usePlaceName:true}), unit.address);
   const measure = label => label.length * 5;
-  for (const [width, label] of [[100,'8 Hester Road'], [65,'8 Hester Rd'], [61,'']]) {
+  for (const [width, label] of [[100,'8 Hester Road'], [65,'8 Hester Rd'], [54,'8 Hester R'], [5,'8'], [4,'']]) {
     assert.equal(fitBandLabel('8 Hester Road', width, measure), label);
   }
-  assert.equal(fitBandLabel('A very long facility name', 65, measure), '');
+  assert.equal(fitBandLabel('A very long facility name', 65, measure), 'A very long f');
+  assert.equal(fitBandLabel('示例路 12 号', 10, measure), '示例');
+});
+
+test('truncation keeps combined characters and emoji whole', () => {
+  const measure = label => [...label].length * 5;
+  assert.equal(fitBandLabel('e\u0301glise', 10, measure), 'e\u0301');
+  assert.equal(fitBandLabel('e\u0301glise', 5, measure), '');
+  assert.equal(fitBandLabel('🧑‍🔧 Repair site', 15, measure), '🧑‍🔧');
 });
 test('durations retain short segments, seconds and real zero values in both languages', () => {
   for(const [ms,zh,en] of [[0,'0 分钟','0 minutes'],[30000,'30 秒','30 seconds'],[90000,'1 分钟 30 秒','1 minute 30 seconds'],[5400000,'90 分钟','90 minutes']]){

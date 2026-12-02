@@ -18,13 +18,25 @@ export function shortLocation(poi, {usePlaceName = false} = {}) {
 }
 
 const streetSuffixes = {street:'St', road:'Rd', lane:'Ln', drive:'Dr', avenue:'Ave'};
+const graphemeSegmenter = typeof Intl.Segmenter === 'function'
+  ? new Intl.Segmenter(undefined, {granularity: 'grapheme'})
+  : null;
 
-/** Keep each band at its true width and reserve three pixels either side of its text. */
+/** Keep the true band width and use its full space when a label needs truncation. */
 export function fitBandLabel(location, width, measure) {
-  if (width < 62) return '';
-  if (measure(location) + 6 <= width) return location;
+  const fullWidth = measure(location);
+  if (fullWidth + 6 <= width) return location;
   const shorter = location.replace(/\b(street|road|lane|drive|avenue)$/i, suffix => streetSuffixes[suffix.toLowerCase()]);
-  return shorter !== location && measure(shorter) + 6 <= width ? shorter : '';
+  if (shorter !== location && measure(shorter) <= width) return shorter;
+  if (fullWidth <= width) return location;
+
+  let caption = '';
+  for (const part of graphemeSegmenter?.segment(location) ?? location) {
+    const candidate = caption + (typeof part === 'string' ? part : part.segment);
+    if (measure(candidate) > width) break;
+    caption = candidate;
+  }
+  return caption.trimEnd();
 }
 
 /** Durations come from actual stage endpoints, never the estimated duration field. */
